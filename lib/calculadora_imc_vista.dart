@@ -12,99 +12,26 @@ class _CalculadoraState extends State<CalculadoraImcVista> {
   //Por medio de esta clase vamos ah almacenar todos los datos que vamos ah construir
   //Controladores
   final _pesoControlador = TextEditingController(); //Controladores para el peso
-  final _alturaControlador =
-      TextEditingController(); //Controladores para la altura
+  final _alturaControlador =TextEditingController(); //Controladores para la altura
+
+
+  //Variable para guardar las validaciones
+  final _formKey = GlobalKey<FormState>();
+
 
   //Variables para los resultados
   String _resultadoIMC = "";
   String _categoria = "";
 
   void _CalcularIMC() {
-    //Hacemos las respectivas validaciones antes de entrar ah calcular//
-    //Validacion si los campos estan vacios:
-
-    if (_pesoControlador.text.isEmpty && _alturaControlador.text.isEmpty) {
-      //Si los dos estan vacios se registrara un error pidiendo el peso y la altura
-      setState(() {
-        _resultadoIMC = "Error: Ingresa el peso y la altura";
-        _categoria = "";
-      });
+    if (!_formKey.currentState!.validate()){
       return;
-    }
 
-    if (_pesoControlador.text.isEmpty) {
-      setState(() {
-        _resultadoIMC = "Error: Ingresa el peso";
-        _categoria = "";
-      });
-      return;
     }
+    
 
-    if (_alturaControlador.text.isEmpty) {
-      setState(() {
-        _resultadoIMC = "Error: ingresa la altura";
-        _categoria = "";
-      });
-      return;
-    }
-
-    //Validacion de SOLO numeros
-    double? peso = double.tryParse(
-      _pesoControlador.text,
-    ); //Asignamos esta variable para poder convertir el texto que se ingrese ah un numero (asignara null si no se puede convertir)
-    double? altura = double.tryParse(
-      _alturaControlador.text,
-    ); //Asignamos esta variable para poder convertir el texto que se ingrese ah un numero (asignara null si no se puede convertir)
-
-    if (peso == null && altura == null) {
-      setState(() {
-        _resultadoIMC = "Error: Ingresa un peso y una altura valida";
-        _categoria = "";
-      });
-      return; //Retornamos para que el sistema verifique que no es un dato nulo (asi se evita que el sistema NO calcule valores nulos)
-    }
-
-    if (peso == null) {
-      setState(() {
-        _resultadoIMC = "Error: Ingresa un peso valido";
-        _categoria = "";
-      });
-      return; //Retornamos para que el sistema verifique que no es un dato nulo (asi se evita que el sistema NO calcule valores nulos)
-    }
-
-    if (altura == null) {
-      setState(() {
-        _resultadoIMC = "Error: Ingresa una altura valida";
-        _categoria = "";
-      });
-      return; //Retornamos para que el sistema verifique que no es un dato nulo (asi se evita que el sistema NO calcule valores nulos)
-    }
-
-    //Validacion de los valores positivos
-    if (peso <= 0 && altura <= 0) {
-      setState(() {
-        _resultadoIMC =
-            "Error: ingresa una altura y un peso con valores positivos";
-        _categoria = "";
-      });
-      return; //Retornamos para que el sistema verifique que no es un dato nulo (asi se evita que el sistema NO calcule valores nulos)
-    }
-
-    if (peso <= 0) {
-      setState(() {
-        _resultadoIMC = "Error: El peso debe ser mayor a 0";
-        _categoria = "";
-      });
-      return; //Retornamos para que el sistema verifique que no es un dato nulo (asi se evita que el sistema NO calcule valores nulos)
-    }
-
-    if (altura <= 0) {
-      setState(() {
-        _resultadoIMC = "Error: La altura debe ser mayor a 0 ";
-        _categoria = "";
-      });
-      return; //Retornamos para que el sistema verifique que no es un dato nulo (asi se evita que el sistema NO calcule valores nulos)
-    }
+    double peso = double.parse(_pesoControlador.text);
+    double altura = double.parse(_alturaControlador.text);
 
     //Hacemos el calculo con la respectiva formula
     double imc = peso / (altura * altura);
@@ -146,6 +73,7 @@ class _CalculadoraState extends State<CalculadoraImcVista> {
         //Definimos el body como SingleChildScrollView
         child: Form(
           //Definimos el Form como un child
+          key: _formKey, //Key para activar las validaciones
           child: Column(
             children: [
               //Instrucciones para el usuario
@@ -173,6 +101,31 @@ class _CalculadoraState extends State<CalculadoraImcVista> {
                   prefixIcon: Icon(Icons.fitness_center), //Icono de la pesa
                 ),
                 //Validaciones para el boton peso
+                validator: (valorPeso){
+                  if (valorPeso == null ||valorPeso.isEmpty){
+                    return "El peso no puede estar vacio";
+                  }
+
+                  if (valorPeso.endsWith(".")){
+                    return "Formato incorrecto, el valor del peso no pueden aver . alfinal";
+                  }
+
+                  if (valorPeso.startsWith(".")){
+                    return "Formato incorrrecto, el valor del peso no puede iniciar con .";
+                  }
+
+                  double ? peso = double.tryParse(valorPeso);
+                  if (peso == null)
+                  {
+                    return "Ingrese un peso valido (numeros)";
+                  }
+
+                  if (peso <= 0){
+                    return "El peso debe ser mayor a 0";
+                  }
+
+                  return null;
+                },
               ),
 
               const SizedBox(
@@ -192,6 +145,59 @@ class _CalculadoraState extends State<CalculadoraImcVista> {
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.height), //Icono de la flecha
                 ),
+
+                //validaciones para el boton de altura
+                validator: (valorAltura){
+                  if (valorAltura == null || valorAltura.isEmpty){
+                    return "La altura no puede estar vacia";
+                  }
+
+                  if (!valorAltura.contains('.')){
+                    return "La altura debe incluir un punto decimal\n Ejemplo: 1.75 (metros)";
+                  }
+
+                  if (valorAltura.contains(' ')){
+                    return "No se permiten espacios";
+                  }
+
+                  if (valorAltura.split(".").length > 2){
+                    return "Ingrese un numero decimal valido (solo un punto)";
+                  }
+
+                  if (valorAltura.startsWith(".")){
+                    return "Formato incorrecto: '${valorAltura}'\nDebe escribir un número antes del punto\nEjemplo: 1.65 o 1.75";
+                  }
+
+                  if (valorAltura.endsWith(".")){
+                    return "Formato incorrecto: '${valorAltura}'\nDebe escribir los decimales después del punto\nEjemplo: 1.65 o 1.72";
+                  }
+
+                  double? altura = double.tryParse(valorAltura);
+                  if (altura == null)
+                  {
+                    return "Ingrese una altura valida (numeros)";
+                  }
+
+                  if (altura <= 0)
+                  {
+                    return "La altura debe de ser mayor a 0";
+                  }
+
+                  if (altura >= 5)
+                  {
+                    return "La altura esta muy alta, verifica que este en metros";
+                  }
+
+                  if (altura < 0.6)
+                  {
+                    return "La altura esta muy baja, verifica que este en metros";
+                  }
+
+
+                  
+
+                  return null;
+                },
               ),
 
               const SizedBox(
